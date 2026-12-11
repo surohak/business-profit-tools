@@ -3,13 +3,15 @@
 /* Brand of "Бизнес пА-новому" (read from their live site): warm dark, cream text, orange accent. */
 @theme {
   --color-ink: #1a140f;
-  --color-ink-2: #231a13;
-  --color-ink-3: #2e231a;
+  --color-ink-2: #241b15; /* their .sub card */
+  --color-ink-3: #302217; /* their card hover */
   --color-cream: #f9efe1;
-  --color-cream-dim: #c9bba8;
-  --color-muted: #8f8172;
+  --color-cream-dim: #d4c8bc; /* their paragraph text */
+  --color-muted: #b6a99e; /* their small notes */
+  --color-line: #564333; /* their --line */
+  --color-line-2: #6b5240; /* their outline button border */
   --color-accent: #ff8b24;
-  --color-accent-2: #ff9c51;
+  --color-accent-2: #ff9c4b; /* their --accent, for text */
   --color-accent-ink: #21180e;
   --color-good: #9fd38a;
   --color-bad: #ff7a6b;
@@ -24,7 +26,7 @@ html {
 
 body {
   background:
-    radial-gradient(1200px 600px at 85% -10%, rgba(255, 139, 36, 0.09), transparent 60%),
+    radial-gradient(1200px 600px at 85% -10%, rgba(255, 139, 36, 0.06), transparent 60%),
     var(--color-ink);
   color: var(--color-cream);
   font-family: var(--font-sans);
@@ -37,16 +39,16 @@ body {
 
 .card {
   background: var(--color-ink-2);
-  border: 1px solid rgba(249, 239, 225, 0.08);
-  border-radius: 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
 }
 
 .field {
   width: 100%;
-  background: var(--color-ink);
-  border: 1px solid rgba(249, 239, 225, 0.14);
-  border-radius: 12px;
-  padding: 0.7rem 0.9rem;
+  background: #100e0c;
+  border: 1px solid #685445;
+  border-radius: 6px;
+  padding: 0.7rem 0.85rem;
   color: var(--color-cream);
   font-size: 16px; /* no zoom on iOS */
   outline: none;
@@ -64,8 +66,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  padding: 0.8rem 1.4rem;
+  border-radius: 6px;
+  min-height: 46px;
+  padding: 0.75rem 1.25rem;
   font-weight: 600;
   transition: transform 0.1s, background 0.15s, opacity 0.15s;
 }
@@ -84,8 +87,8 @@ body {
   background: var(--color-accent-2);
 }
 .btn-ghost {
-  border: 1px solid rgba(249, 239, 225, 0.2);
-  color: var(--color-cream);
+  border: 1px solid var(--color-line-2);
+  color: var(--color-accent-2);
 }
 .btn-ghost:hover {
   border-color: var(--color-accent);
@@ -117,7 +120,7 @@ body {
   background: linear-gradient(90deg, var(--color-ink-2) 0, var(--color-ink-3) 50%, var(--color-ink-2) 100%);
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
-  border-radius: 12px;
+  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

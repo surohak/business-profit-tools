@@ -11,7 +11,7 @@ export function BundlesResultView({ result }: { result: BundlesResult; readOnly?
         <SectionTitle sub="Что нашлось в прайсе">Прочитанные услуги</SectionTitle>
         <div className="flex flex-wrap gap-2">
           {result.detected.map((d, i) => (
-            <span key={`${d.name}-${i}`} className="rounded-full bg-ink-3 px-3 py-1 text-xs text-cream-dim">
+            <span key={`${d.name}-${i}`} className="rounded-md bg-ink-3 px-3 py-1 text-xs text-cream-dim">
               {d.name} · {formatRub(d.price)}
             </span>
           ))}
@@ -35,7 +35,7 @@ export function BundlesResultView({ result }: { result: BundlesResult; readOnly?
                 <span className="text-sm text-good">выгода {formatRub(b.saving)}</span>
               </div>
               <p className="text-sm text-cream-dim">Для кого: {b.whoFor}</p>
-              <div className="flex items-start justify-between gap-3 rounded-xl bg-ink-3 p-3">
+              <div className="flex items-start justify-between gap-3 rounded-md bg-ink-3 p-3">
                 <p className="text-sm">«{b.pitch}»</p>
                 <CopyButton text={b.pitch} />
               </div>

@@ -128,13 +128,13 @@ export default function BundlesPage() {
         {image ? (
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`data:image/jpeg;base64,${image}`} alt="Фото прайса" className="h-24 w-24 rounded-xl object-cover" />
+            <img src={`data:image/jpeg;base64,${image}`} alt="Фото прайса" className="h-24 w-24 rounded-md object-cover" />
             <button type="button" className="btn btn-ghost" onClick={() => setImage(null)}>
               Убрать фото
             </button>
           </div>
         ) : (
-          <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-accent/40 p-6 text-center text-lg transition hover:bg-accent/5">
+          <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-accent/40 p-6 text-center text-lg transition hover:bg-accent/5">
             📷 Сфотографировать прайс
             <span className="mt-1 text-xs text-muted">или выберите фото из галереи</span>
             <input

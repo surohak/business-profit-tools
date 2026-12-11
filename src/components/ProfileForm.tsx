@@ -98,7 +98,7 @@ function Inner({ initial, onSaved, submitLabel }: { initial: Profile; onSaved?: 
         ))}
       </div>
 
-      {error && <p className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
+      {error && <p className="rounded-md bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn btn-primary">

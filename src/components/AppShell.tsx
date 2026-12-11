@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1280px]">
       {/* Sidebar (desktop) */}
-      <aside className="sticky top-0 hidden h-dvh w-[290px] shrink-0 flex-col gap-6 border-r border-cream/8 px-6 py-8 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[290px] shrink-0 flex-col gap-6 border-r border-line px-6 py-8 lg:flex">
         <Logo />
 
         <Link
@@ -60,9 +60,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Main */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream/8 bg-ink/85 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-ink/85 px-4 py-3 backdrop-blur lg:hidden">
           <Logo compact />
-          <Link href="/profile" className="rounded-full border border-cream/15 px-3 py-1.5 text-xs text-cream-dim">
+          <Link href="/profile" className="rounded-md border border-line px-3 py-1.5 text-xs text-cream-dim">
             {filled ? "Мой бизнес" : "Заполнить профиль"}
           </Link>
         </header>
@@ -135,7 +135,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
           <Link
             key={t.id}
             href={t.href}
-            className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${
+            className={`group flex items-center gap-3 rounded-md px-3 py-2.5 transition ${
               active ? "bg-accent/12 text-cream" : "text-cream-dim hover:bg-cream/5 hover:text-cream"
             }`}
           >
@@ -159,7 +159,7 @@ function SidebarNav({ pathname }: { pathname: string }) {
 
 function BottomTabs({ pathname }: { pathname: string }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-cream/8 bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <TabLink href="/" active={pathname === "/"} icon="⌂" label="Главная" />
       {TOOLS.map((t) => (
         <TabLink key={t.id} href={t.href} active={pathname.startsWith(t.href)} icon={t.icon} label={t.short} />

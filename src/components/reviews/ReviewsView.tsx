@@ -17,15 +17,15 @@ export function ReviewsResultView({ result, readOnly }: { result: ReviewsResult;
       <section className="card rise p-5">
         <p className="font-serif text-xl leading-snug sm:text-2xl">{result.summary}</p>
         <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-xl bg-ink-3 p-3">
+          <div className="rounded-md bg-ink-3 p-3">
             <div className="text-3xl font-semibold text-good">{counts.positive}</div>
             <div className="text-xs text-muted">хороших</div>
           </div>
-          <div className="rounded-xl bg-ink-3 p-3">
+          <div className="rounded-md bg-ink-3 p-3">
             <div className="text-3xl font-semibold text-cream-dim">{counts.neutral}</div>
             <div className="text-xs text-muted">нейтральных</div>
           </div>
-          <div className="rounded-xl bg-ink-3 p-3">
+          <div className="rounded-md bg-ink-3 p-3">
             <div className="text-3xl font-semibold text-bad">{counts.negative}</div>
             <div className="text-xs text-muted">плохих</div>
           </div>
@@ -43,7 +43,7 @@ export function ReviewsResultView({ result, readOnly }: { result: ReviewsResult;
                   {SENT_LABEL[t.sentiment]} · {t.count}
                 </div>
               </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-3">
+              <div className="mt-2 h-1.5 overflow-hidden rounded-md bg-ink-3">
                 <div className={`h-full rounded-full ${BAR_COLOR[t.sentiment]}`} style={{ width: `${(t.count / maxCount) * 100}%` }} />
               </div>
               <p className="mt-3 text-sm italic text-cream-dim">«{t.quote}»</p>

@@ -41,7 +41,7 @@ export default function Home() {
             className="card rise group flex flex-col p-5 transition hover:-translate-y-0.5 hover:border-accent/50"
             style={{ animationDelay: `${120 + i * 80}ms` }}
           >
-            <span className="grid size-11 place-items-center rounded-xl bg-ink-3 text-xl text-accent">{t.icon}</span>
+            <span className="grid size-11 place-items-center rounded-md bg-ink-3 text-xl text-accent">{t.icon}</span>
             <span className="mt-4 text-xs uppercase tracking-wider text-muted">{t.direction}</span>
             <span className="mt-1 font-serif text-2xl font-semibold">{t.title}</span>
             <span className="mt-2 flex-1 text-sm text-cream-dim">{t.promise}</span>
@@ -50,7 +50,7 @@ export default function Home() {
         ))}
       </div>
 
-      <div className="mt-12 grid gap-6 border-t border-cream/8 pt-8 text-sm text-cream-dim sm:grid-cols-3">
+      <div className="mt-12 grid gap-6 border-t border-line pt-8 text-sm text-cream-dim sm:grid-cols-3">
         <p>
           <span className="block font-medium text-cream">Один профиль на всё</span>
           Цифры бизнеса вводятся один раз и подставляются в каждый инструмент.

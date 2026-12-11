@@ -10,7 +10,7 @@ export function CopyButton({ text, label = "Скопировать" }: { text: s
   return (
     <button
       type="button"
-      className="shrink-0 rounded-full border border-cream/15 px-3 py-1 text-xs text-cream-dim transition hover:border-accent hover:text-cream"
+      className="shrink-0 rounded-md border border-line px-3 py-1 text-xs text-cream-dim transition hover:border-accent hover:text-cream"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
@@ -35,7 +35,7 @@ export function ServiceChips({ ids, tool }: { ids: ServiceId[]; tool: string }) 
           key={id}
           href={serviceUrl(id)}
           tool={tool}
-          className="rounded-full bg-ink-3 px-3 py-1 text-xs text-cream-dim transition hover:bg-accent/15 hover:text-cream"
+          className="rounded-md border border-line-2 px-3 py-1 text-xs font-medium text-accent-2 transition hover:border-accent hover:bg-accent/10"
         >
           {SERVICES[id].title} ↗
         </ExternalLink>
@@ -46,10 +46,10 @@ export function ServiceChips({ ids, tool }: { ids: ServiceId[]; tool: string }) 
 
 export function SourceBadge({ source, note }: { source: "ai" | "rules"; note?: string }) {
   if (source === "ai") {
-    return <span className="rounded-full bg-good/10 px-3 py-1 text-xs text-good">Составлено ИИ под ваши цифры</span>;
+    return <span className="rounded-md bg-good/10 px-3 py-1 text-xs text-good">Составлено ИИ под ваши цифры</span>;
   }
   const why = note === "limit" ? "лимит запросов на этот час исчерпан" : "ИИ сейчас недоступен";
-  return <span className="rounded-full bg-cream/8 px-3 py-1 text-xs text-cream-dim">Базовый план: {why}</span>;
+  return <span className="rounded-md bg-cream/8 px-3 py-1 text-xs text-cream-dim">Базовый план: {why}</span>;
 }
 
 export function StudioCta({ tool, title, text }: { tool: string; title: string; text: string }) {

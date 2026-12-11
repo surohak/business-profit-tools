@@ -49,7 +49,7 @@ async function Funnel() {
                 return (
                   <div key={s.name} className="grid grid-cols-[1fr_auto] items-center gap-3 text-sm sm:grid-cols-[220px_1fr_auto]">
                     <span className="text-cream-dim">{s.label}</span>
-                    <span className="hidden h-2 overflow-hidden rounded-full bg-ink-3 sm:block">
+                    <span className="hidden h-2 overflow-hidden rounded-md bg-ink-3 sm:block">
                       <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (n / opened) * 100)}%` }} />
                     </span>
                     <span className="tabular-nums">{n}</span>

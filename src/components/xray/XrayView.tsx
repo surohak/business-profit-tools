@@ -19,11 +19,11 @@ function fmt(v: number, unit: string) {
 export function XrayHeadline({ xray }: { xray: XrayResult }) {
   return (
     <div className="card rise relative overflow-hidden p-6 sm:p-8">
-      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-accent/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-md bg-accent/15 blur-3xl" />
       <div className="text-sm uppercase tracking-wider text-muted">Скрытая прибыль</div>
       <div className="mt-2 font-serif text-5xl font-bold text-accent sm:text-6xl">+{formatRub(xray.focusGain)}</div>
       <div className="mt-1 text-cream-dim">в месяц, если подтянуть два главных рычага до ориентира ниши</div>
-      <div className="mt-6 grid grid-cols-2 gap-4 border-t border-cream/8 pt-5 text-sm sm:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 text-sm sm:grid-cols-3">
         <Stat label="Прибыль сейчас" value={`${formatRub(xray.profit)}/мес`} />
         <Stat label="Новых клиентов" value={`${xray.newClients} в месяц`} />
         <Stat label="Потенциал по всем рычагам" value={`+${formatRub(xray.totalGain)}/мес`} />
@@ -44,7 +44,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function LeverBars({ xray }: { xray: XrayResult }) {
   const max = Math.max(1, ...xray.levers.map((l) => l.gain));
   return (
-    <div className="card divide-y divide-cream/8">
+    <div className="card divide-y divide-line">
       {xray.levers.map((l, i) => (
         <div key={l.id} className="rise p-5" style={{ animationDelay: `${i * 70}ms` }}>
           <div className="flex items-baseline justify-between gap-3">
@@ -58,7 +58,7 @@ export function LeverBars({ xray }: { xray: XrayResult }) {
               {l.gain > 0 ? `+${formatRub(l.gain)}` : "в норме ✓"}
             </div>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-3">
+          <div className="mt-3 h-2 overflow-hidden rounded-md bg-ink-3">
             <div
               className="h-full rounded-full bg-gradient-to-r from-accent/70 to-accent transition-[width] duration-700"
               style={{ width: `${(l.gain / max) * 100}%` }}
@@ -107,7 +107,7 @@ export function PlanView({ plan, source, note, loading }: { plan: Plan | null; s
                   </li>
                 ))}
               </ol>
-              <div className="mt-4 rounded-xl border border-cream/10 bg-ink p-4">
+              <div className="mt-4 rounded-md border border-line bg-ink p-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-xs uppercase tracking-wider text-muted">Готовый текст</span>
                   <CopyButton text={a.script} />
