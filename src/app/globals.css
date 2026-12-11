@@ -1,26 +1,128 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Brand of "Бизнес пА-новому" (read from their live site): warm dark, cream text, orange accent. */
+@theme {
+  --color-ink: #1a140f;
+  --color-ink-2: #231a13;
+  --color-ink-3: #2e231a;
+  --color-cream: #f9efe1;
+  --color-cream-dim: #c9bba8;
+  --color-muted: #8f8172;
+  --color-accent: #ff8b24;
+  --color-accent-2: #ff9c51;
+  --color-accent-ink: #21180e;
+  --color-good: #9fd38a;
+  --color-bad: #ff7a6b;
+  --font-serif: var(--font-cormorant), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-ink);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(255, 139, 36, 0.09), transparent 60%),
+    var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(255, 139, 36, 0.35);
+}
+
+.card {
+  background: var(--color-ink-2);
+  border: 1px solid rgba(249, 239, 225, 0.08);
+  border-radius: 20px;
+}
+
+.field {
+  width: 100%;
+  background: var(--color-ink);
+  border: 1px solid rgba(249, 239, 225, 0.14);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  color: var(--color-cream);
+  font-size: 16px; /* no zoom on iOS */
+  outline: none;
+  transition: border-color 0.15s;
+}
+.field:focus {
+  border-color: var(--color-accent);
+}
+.field::placeholder {
+  color: var(--color-muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.8rem 1.4rem;
+  font-weight: 600;
+  transition: transform 0.1s, background 0.15s, opacity 0.15s;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.btn-primary:hover {
+  background: var(--color-accent-2);
+}
+.btn-ghost {
+  border: 1px solid rgba(249, 239, 225, 0.2);
+  color: var(--color-cream);
+}
+.btn-ghost:hover {
+  border-color: var(--color-accent);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.45s ease both;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--color-ink-2) 0, var(--color-ink-3) 50%, var(--color-ink-2) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .skeleton {
+    animation: none;
+  }
 }

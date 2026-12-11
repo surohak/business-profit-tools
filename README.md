@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Инструменты роста прибыли · «Бизнес пА-новому»
 
-## Getting Started
+Тестовое задание. Три рабочих инструмента для владельца сервисного бизнеса в одном кабинете — в браузере и как Telegram Mini App. Без регистрации.
 
-First, run the development server:
+| Инструмент | Направление | Что делает |
+|---|---|---|
+| **Рентген прибыли** (`/xray`) | Скрытая прибыль | По 7 цифрам бизнеса считает, сколько прибыли в месяц теряется на каждом рычаге (конверсия, чек, возвраты, частота, рекомендации) против ориентира ниши, и даёт ИИ-план на неделю с готовыми текстами |
+| **Разбор отзывов** (`/reviews`) | Клиентский опыт | Вставляете отзывы с Яндекс Карт / 2ГИС — получаете темы, 3 исправления и ответ на каждый отзыв |
+| **Конструктор пакетов** (`/bundles`) | Средний чек | Фото или текст прайса → 3 пакета с ценой, тарифы «базовый / оптимальный / премиум» и фразы для допродаж |
+
+## Как устроено
+
+- **Один профиль бизнеса** вводится один раз и используется всеми инструментами (`src/lib/profile.ts`, хранится на устройстве).
+- **Реестр инструментов** (`src/lib/tools.ts`): новый инструмент = запись в реестре + папка со страницей и API-роутом. Сайдбар, главная и страница «поделиться» читают реестр.
+- **Деньги считает формула, а не нейросеть** (`src/lib/xray.ts`) — результат прозрачен и воспроизводим. ИИ пишет план и тексты.
+- **ИИ**: Claude Sonnet 5.5 через Anthropic SDK, только на сервере; ответ строго по схеме (zod + structured outputs). Если ИИ недоступен или исчерпан лимит — рентген отдаёт базовый план по правилам, остальные инструменты честно говорят, что ИИ недоступен.
+- **Каждый результат ведёт к услуге студии** (`src/lib/services.ts`) — инструменты работают как вход в воронку.
+- **Поделиться**: результат сохраняется в Postgres (Neon), короткая ссылка `/r/<id>` открывает его с превью-картинкой для Telegram (`opengraph-image.tsx`).
+- **Защита бюджета**: не больше 10 ИИ-запросов в час с одного IP.
+- **Воронка** (`/stats`): уникальные посетители на каждом шаге — открыли, запустили, получили результат, поделились, нажали на услугу.
+- **Telegram Mini App**: то же приложение; внутри Telegram включаются нативная кнопка «Назад», вибро-отклик, обращение по имени, шаринг через Telegram.
+
+## Стек
+
+Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Anthropic SDK (Claude Sonnet 5.5, vision для фото прайса), zod, Neon Postgres, Vercel.
+
+## Запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # ANTHROPIC_API_KEY, DATABASE_URL (необязательно)
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Без `ANTHROPIC_API_KEY` всё работает, но планы — базовые. Без `DATABASE_URL` ссылки «поделиться» живут в памяти, лимит и воронка выключены.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Telegram Mini App
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. В @BotFather: `/newbot`, затем `/setmenubutton` → URL приложения.
+2. Больше ничего не нужно: сервер бота не требуется.
