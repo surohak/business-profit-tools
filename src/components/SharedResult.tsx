@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { getNiche } from "@/lib/niches";
+import { NICHES, getNiche } from "@/lib/niches";
 import { getTool } from "@/lib/tools";
 import { track } from "@/lib/client/store";
 import { LeverBars, PlanView, XrayHeadline } from "@/components/xray/XrayView";
@@ -17,8 +17,21 @@ import { BundlesResultView } from "@/components/bundles/BundlesView";
 export function SharedResult({ tool, payload }: { tool: string; payload: unknown }) {
   useEffect(() => track("share_opened", tool), [tool]);
   const meta = getTool(tool);
-  const p = payload as { name?: string; niche?: string };
-  const who = p.name || getNiche(p.niche).title;
+  const p = (payload ?? {}) as { name?: string; niche?: string; xray?: unknown; result?: unknown };
+  // xray stores the niche id, reviews and bundles store its title
+  const nicheTitle = NICHES.some((n) => n.id === p.niche) ? getNiche(p.niche).title : p.niche;
+  const who = p.name || nicheTitle || "Сервисный бизнес";
+  const complete = tool === "xray" ? Boolean(p.xray) : Boolean(p.result);
+  if (!meta || !complete) {
+    return (
+      <div className="mx-auto max-w-xl text-center">
+        <h1 className="font-serif text-4xl font-semibold">Результат недоступен</h1>
+        <Link href="/" className="btn btn-primary mt-6">
+          Открыть инструменты
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">

@@ -1,17 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getNiche } from "@/lib/niches";
 import { isProfileFilled } from "@/lib/profile";
 import { SAMPLE_PRICE_LIST, type BundlesResult, type BundlesSharePayload } from "@/lib/bundles";
 import { loadLast, saveLast, track, useProfile } from "@/lib/client/store";
-import { shareResult } from "@/lib/client/share";
 import { haptic } from "@/lib/client/telegram";
 import { BundlesResultView } from "@/components/bundles/BundlesView";
-import { ServiceChips, StudioCta, ThinkingCard } from "@/components/ui";
+import { ServiceChips, ShareButton, StudioCta, ThinkingCard } from "@/components/ui";
 
 const MAX_SIDE = 1600;
-const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_BYTES = 3 * 1024 * 1024; // Vercel accepts request bodies up to 4.5 MB; base64 adds a third
 
 async function compressImage(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
@@ -28,6 +27,8 @@ async function compressImage(file: File): Promise<string> {
     canvas.height = Math.max(1, Math.round(img.height * scale));
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("ctx");
+    ctx.fillStyle = "#fff"; // transparent PNGs would turn black in JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.85).replace(/^data:[^,]*,/, "");
   } finally {
@@ -40,11 +41,16 @@ export default function BundlesPage() {
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [imgError, setImgError] = useState<string | null>(null);
-  const [result, setResult] = useState<BundlesResult | null>(() => loadLast<BundlesResult>("bundles"));
+  const [result, setResult] = useState<BundlesResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [unavailable, setUnavailable] = useState<string | null>(null);
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+
+  // restore the last result after hydration (server and client must render the same first frame)
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring from localStorage once
+    setResult(loadLast<BundlesResult>("bundles"));
+  }, []);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -69,7 +75,6 @@ export default function BundlesPage() {
     abort.current = ctrl;
     setLoading(true);
     setUnavailable(null);
-    setShareMsg(null);
     track("tool_run", "bundles");
     try {
       const filled = isProfileFilled(profile);
@@ -105,17 +110,6 @@ export default function BundlesPage() {
     }
   };
 
-  const onShare = async () => {
-    if (!result) return;
-    const payload: BundlesSharePayload = {
-      name: profile.name,
-      niche: isProfileFilled(profile) ? getNiche(profile.niche).title : "",
-      result,
-    };
-    const url = await shareResult("bundles", payload, "Собрал пакеты услуг, чтобы поднять средний чек без скидок для всех:");
-    setShareMsg(url ? "Ссылка готова — её можно отправить коллеге" : "Не удалось создать ссылку, попробуйте ещё раз");
-  };
-
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>
@@ -136,11 +130,10 @@ export default function BundlesPage() {
         ) : (
           <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-accent/40 p-6 text-center text-lg transition hover:bg-accent/5">
             📷 Сфотографировать прайс
-            <span className="mt-1 text-xs text-muted">или выберите фото из галереи</span>
+            <span className="mt-1 text-xs text-muted">или выберите фото / скриншот из галереи</span>
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               className="hidden"
               onChange={(e) => {
                 void onFile(e.target.files?.[0]);
@@ -179,10 +172,15 @@ export default function BundlesPage() {
           <BundlesResultView result={result} />
           <ServiceChips ids={["line", "value"]} tool="bundles" />
           <div>
-            <button className="btn btn-ghost" onClick={() => void onShare()}>
-              Поделиться результатом ↗
-            </button>
-            {shareMsg && <p className="mt-2 text-sm text-good">{shareMsg}</p>}
+            <ShareButton
+              tool="bundles"
+              getPayload={(): BundlesSharePayload => ({
+                name: profile.name,
+                niche: isProfileFilled(profile) ? getNiche(profile.niche).title : "",
+                result: result!,
+              })}
+              text="Пакеты услуг, чтобы поднять средний чек без скидок для всех:"
+            />
           </div>
           <StudioCta
             tool="bundles"

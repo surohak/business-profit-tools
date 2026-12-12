@@ -63,3 +63,22 @@ export const SAMPLE_PRICE_LIST = `Маникюр с покрытием — 2000
 SPA для рук — 800
 Ламинирование ресниц — 2200
 Массаж лица — 1600`;
+
+/**
+ * The model is told the discount cap; this enforces it, so a bundle never sells below the
+ * profitable price. The regular price is recomputed from the prices read from the price list
+ * when every item can be matched, so a wrong sum from the model cannot inflate the "saving".
+ */
+export function guardDiscount<B extends { regularPrice: number; bundlePrice: number; saving: number; items?: string[] }>(
+  b: B,
+  margin: number,
+  detected: { name: string; price: number }[] = [],
+): B {
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-zа-яё0-9]/gi, "");
+  const prices = (b.items ?? []).map((it) => detected.find((d) => norm(d.name) === norm(it))?.price);
+  const summed = prices.length > 0 && prices.every((p) => typeof p === "number") ? prices.reduce((a, p) => a + (p as number), 0) : null;
+  const regular = Math.max(0, Math.round(summed ?? b.regularPrice));
+  const floor = Math.ceil((regular * (1 - margin / 200)) / 10) * 10; // max discount = half the margin, rounded to 10 ₽
+  const price = Math.min(regular, Math.max(Math.round(b.bundlePrice), floor));
+  return { ...b, regularPrice: regular, bundlePrice: price, saving: regular - price };
+}

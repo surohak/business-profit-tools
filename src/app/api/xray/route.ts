@@ -6,6 +6,9 @@ import { PlanSchema, fallbackPlan } from "@/lib/xray-plan";
 import { askStructured } from "@/lib/server/ai";
 import { clientIp, takeAiQuota } from "@/lib/server/db";
 
+
+export const maxDuration = 120;
+
 const BodySchema = z.object({
   profile: ProfileSchema,
   targets: z

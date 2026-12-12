@@ -20,18 +20,36 @@ function Inner({ initial, onSaved, submitLabel }: { initial: Profile; onSaved?: 
   const [error, setError] = useState<string | null>(null);
   const niche = getNiche(p.niche);
 
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<NumKey, string>>>({});
+
+  // what the owner typed, kept as text so "1," can become "1,5"
+  const [raw, setRaw] = useState<Record<NumKey, string>>(() => toRaw(initial));
+
   const num = (k: NumKey) => (e: React.ChangeEvent<HTMLInputElement>) => {
-    const v = e.target.value.replace(/\s/g, "").replace(",", ".");
-    setP({ ...p, [k]: v === "" ? 0 : Number(v) });
+    // digits and one decimal separator only: letters never reach the number
+    const typed = e.target.value.replace(/[^\d.,]/g, "").replace(/([.,].*)[.,]/g, "$1");
+    const n = typed === "" ? 0 : Number.parseFloat(typed.replace(",", "."));
+    setRaw({ ...raw, [k]: typed });
+    setP({ ...p, [k]: Number.isFinite(n) ? n : 0 });
+    if (fieldErrors[k]) setFieldErrors({ ...fieldErrors, [k]: undefined });
   };
 
   const submit = (profile: Profile, sample = false) => {
+    const errs = validate(profile);
     const parsed = ProfileSchema.safeParse(profile);
-    if (!parsed.success || profile.leads <= 0 || profile.avgCheck <= 0 || profile.conversion <= 0) {
-      setError("Заполните хотя бы обращения, конверсию и средний чек — остальное можно примерно.");
+    if (Object.keys(errs).length > 0 || !parsed.success) {
+      setFieldErrors(errs);
+      setError("Проверьте отмеченные поля — примерные значения подойдут.");
       haptic("error");
+      const first = FIELD_ORDER.find((k) => errs[k]);
+      if (first) {
+        const el = document.getElementById(`f-${first}`);
+        el?.scrollIntoView({ block: "center", behavior: "smooth" });
+        el?.focus({ preventScroll: true });
+      }
       return;
     }
+    setFieldErrors({});
     setError(null);
     saveProfile(parsed.data);
     track(sample ? "sample_used" : "profile_saved");
@@ -85,15 +103,20 @@ function Inner({ initial, onSaved, submitLabel }: { initial: Profile; onSaved?: 
             <span className="mb-1.5 block text-sm text-cream-dim">{f.label}</span>
             <span className="relative block">
               <input
-                className="field pr-10"
+                id={`f-${f.k}`}
+                className={`field pr-10 ${fieldErrors[f.k] ? "border-bad!" : ""}`}
                 inputMode="decimal"
-                value={p[f.k] === 0 ? "" : String(p[f.k])}
+                value={raw[f.k]}
                 placeholder="0"
+                aria-invalid={fieldErrors[f.k] ? true : undefined}
+                aria-describedby={`h-${f.k}`}
                 onChange={num(f.k)}
               />
               {f.suffix && <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted">{f.suffix}</span>}
             </span>
-            <span className="mt-1 block text-xs text-muted">{f.hint}</span>
+            <span id={`h-${f.k}`} className={`mt-1 block text-xs ${fieldErrors[f.k] ? "text-bad" : "text-muted"}`}>
+              {fieldErrors[f.k] ?? f.hint}
+            </span>
           </label>
         ))}
       </div>
@@ -109,6 +132,7 @@ function Inner({ initial, onSaved, submitLabel }: { initial: Profile; onSaved?: 
           className="btn btn-ghost"
           onClick={() => {
             setP(SAMPLE_PROFILE);
+            setRaw(toRaw(SAMPLE_PROFILE));
             submit(SAMPLE_PROFILE, true);
           }}
         >
@@ -118,4 +142,31 @@ function Inner({ initial, onSaved, submitLabel }: { initial: Profile; onSaved?: 
       <p className="text-xs text-muted">Цифры хранятся только на вашем устройстве. Примерные значения — тоже нормально.</p>
     </form>
   );
+}
+
+function toRaw(p: Profile): Record<NumKey, string> {
+  const out = {} as Record<NumKey, string>;
+  for (const k of FIELD_ORDER) out[k] = p[k] === 0 && k !== "returnRate" && k !== "referralShare" ? "" : String(p[k]).replace(".", ",");
+  return out;
+}
+
+const FIELD_ORDER: NumKey[] = ["leads", "conversion", "avgCheck", "returnRate", "frequency", "margin", "referralShare"];
+
+/** Plain-language message per field; empty object when the profile is usable. */
+function validate(p: Profile): Partial<Record<NumKey, string>> {
+  const e: Partial<Record<NumKey, string>> = {};
+  const pct = (k: NumKey, max = 100) => {
+    if (p[k] < 0 || p[k] > max) e[k] = `Введите процент от 0 до ${max}`;
+  };
+  if (p.leads <= 0) e.leads = "Сколько обращений в месяц — хотя бы примерно";
+  else if (p.leads > 1_000_000) e.leads = "Слишком большое число";
+  if (p.conversion <= 0) e.conversion = "Какой процент обращений покупает — хотя бы примерно";
+  else pct("conversion");
+  if (p.avgCheck <= 0) e.avgCheck = "Средний чек в рублях — хотя бы примерно";
+  else if (p.avgCheck > 10_000_000) e.avgCheck = "Слишком большое число";
+  pct("returnRate");
+  if (p.frequency < 1 || p.frequency > 365) e.frequency = "От 1 до 365 раз в год";
+  if (p.margin < 1 || p.margin > 100) e.margin = "Введите процент от 1 до 100";
+  pct("referralShare", 95);
+  return e;
 }

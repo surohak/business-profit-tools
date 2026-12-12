@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Lever, LeverId, XrayResult } from "./xray";
+import { formatLeverValue, type Lever, type LeverId, type XrayResult } from "./xray";
 import type { Profile } from "./profile";
 
 // The plan shape the AI returns, and the rule-based plan used when AI is not available.
@@ -77,7 +77,7 @@ const FALLBACK: Record<LeverId, Omit<Plan["actions"][number], "lever" | "why">> 
   },
 };
 
-const withUnit = (v: number, unit: string) => (unit === "%" ? `${v}%` : `${v} ${unit}`);
+const withUnit = formatLeverValue;
 
 export function fallbackPlan(levers: Lever[]): Plan {
   const top = levers.filter((l) => l.gain > 0).slice(0, 3);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getNiche } from "@/lib/niches";
 import { formatRub } from "@/lib/xray";
-import { BundlesResultSchema } from "@/lib/bundles";
+import { BundlesResultSchema, guardDiscount } from "@/lib/bundles";
 import { askStructured } from "@/lib/server/ai";
 import { clientIp, takeAiQuota } from "@/lib/server/db";
 
@@ -28,9 +28,10 @@ const SYSTEM = `Ты — консультант по повышению сред
 - detected: все услуги с читаемой ценой в рублях; если цена нечитаема — пропусти позицию.
 - bundles: ровно 3 пакета из услуг прайса с цепкими названиями. regularPrice — сумма цен по отдельности, saving = regularPrice − bundlePrice.
 - ВАЖНО: скидка пакета не больше половины маржи бизнеса (скидка % ≤ маржа % / 2), чтобы пакет оставался прибыльным. Маржа указана в данных.
-- tiers: три уровня (Базовый, Оптимальный, Премиум) для самой популярной услуги; Оптимальный — тот, что должно выбирать большинство (эффект якоря), Премиум заметно дороже.
+- tiers: три уровня (Базовый, Оптимальный, Премиум) для самой популярной услуги; если состав уровня совпадает с одним из пакетов, цена должна быть та же; Оптимальный — тот, что должно выбирать большинство (эффект якоря), Премиум заметно дороже.
 - upsells: ровно 4 короткие фразы для сотрудников, по одной на момент: при записи, во время услуги, на кассе, в сообщении после визита.
 - expectedCheckGrowth: одно предложение с оценкой роста среднего чека, явно назови её оценкой, не обещай точных результатов.
+- В items пиши названия услуг точно как в detected.
 - Не придумывай услуги, которых нет в прайсе.`;
 
 export async function POST(req: Request) {
@@ -67,14 +68,6 @@ export async function POST(req: Request) {
   if (!ai.ok) return Response.json({ source: "rules", note: ai.reason });
   return Response.json({
     source: "ai",
-    result: { ...ai.data, bundles: ai.data.bundles.slice(0, 3).map((b) => guardDiscount(b, margin)), tiers: ai.data.tiers.slice(0, 3), upsells: ai.data.upsells.slice(0, 4) },
+    result: { ...ai.data, bundles: ai.data.bundles.slice(0, 3).map((b) => guardDiscount(b, margin, ai.data.detected)), tiers: ai.data.tiers.slice(0, 3), upsells: ai.data.upsells.slice(0, 4) },
   });
-}
-
-/** The model is told the cap; this enforces it, so a bundle never sells below the profitable price. */
-function guardDiscount<B extends { regularPrice: number; bundlePrice: number; saving: number }>(b: B, margin: number): B {
-  const regular = Math.max(0, Math.round(b.regularPrice));
-  const floor = Math.ceil((regular * (1 - margin / 200)) / 10) * 10; // max discount = half the margin, rounded to 10 ₽
-  const price = Math.min(regular, Math.max(Math.round(b.bundlePrice), floor));
-  return { ...b, regularPrice: regular, bundlePrice: price, saving: regular - price };
 }

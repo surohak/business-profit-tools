@@ -4,6 +4,9 @@ import { getNiche } from "@/lib/niches";
 import { askStructured } from "@/lib/server/ai";
 import { clientIp, takeAiQuota } from "@/lib/server/db";
 
+
+export const maxDuration = 120;
+
 const BodySchema = z.object({
   text: z.string().trim().min(10).max(MAX_REVIEWS_CHARS),
   name: z.string().max(120).optional(),

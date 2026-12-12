@@ -4,21 +4,20 @@ import { useState, type ReactNode } from "react";
 import { SERVICES, serviceUrl, type ServiceId, BOOKING_URL } from "@/lib/services";
 import { ExternalLink } from "./ExternalLink";
 import { haptic } from "@/lib/client/telegram";
+import { shareResult, type ShareOutcome } from "@/lib/client/share";
 
 export function CopyButton({ text, label = "Скопировать" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className="shrink-0 rounded-md border border-line px-3 py-1 text-xs text-cream-dim transition hover:border-accent hover:text-cream"
+      className="inline-flex min-h-9 shrink-0 items-center rounded-md border border-line px-3 text-xs text-cream-dim transition hover:border-accent hover:text-cream"
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setDone(true);
+        const ok = await copyText(text);
+        setDone(ok);
+        if (ok) {
           haptic("success");
           setTimeout(() => setDone(false), 1600);
-        } catch {
-          /* clipboard blocked: the text is still selectable */
         }
       }}
     >
@@ -94,6 +93,69 @@ export function ThinkingCard({ lines }: { lines: string[] }) {
           {l}
         </p>
       ))}
+    </div>
+  );
+}
+
+/** Clipboard API first; the old execCommand route for browsers and webviews that block it. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
+/** Share button that saves the result and then keeps the link on screen, whatever the share route did. */
+export function ShareButton({
+  tool,
+  getPayload,
+  text,
+  disabled,
+}: {
+  tool: "xray" | "reviews" | "bundles";
+  getPayload: () => unknown;
+  text: string;
+  disabled?: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [out, setOut] = useState<ShareOutcome | null>(null);
+  const msg =
+    !out ? null
+    : "error" in out ? (out.error === "limit" ? "Слишком много ссылок за час, попробуйте позже" : "Не удалось создать ссылку, попробуйте ещё раз")
+    : out.how === "copied" ? "Ссылка скопирована — отправьте её коллеге"
+    : out.how === "telegram" ? "Выберите чат в Telegram"
+    : "Ссылка готова — отправьте её коллеге";
+  return (
+    <div className="space-y-2">
+      <button
+        className="btn btn-ghost"
+        disabled={disabled || busy}
+        onClick={async () => {
+          setBusy(true);
+          setOut(await shareResult(tool, getPayload(), text));
+          setBusy(false);
+        }}
+      >
+        {busy ? "Создаю ссылку…" : "Поделиться результатом ↗"}
+      </button>
+      {msg && <p className={`text-sm ${out && "error" in out ? "text-bad" : "text-good"}`}>{msg}</p>}
+      {out && "url" in out && (
+        <div className="flex max-w-md items-center gap-2">
+          <input className="field min-w-0 flex-1 text-sm" readOnly value={out.url} onFocus={(e) => e.target.select()} aria-label="Ссылка на результат" />
+          <CopyButton text={out.url} />
+        </div>
+      )}
     </div>
   );
 }

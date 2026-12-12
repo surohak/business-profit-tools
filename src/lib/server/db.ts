@@ -39,7 +39,12 @@ function db() {
 async function withDb() {
   const q = db();
   if (!q) return null;
-  await ready;
+  try {
+    await ready;
+  } catch (e) {
+    ready = null; // a failed setup (cold start, Neon waking up) is retried on the next call
+    throw e;
+  }
   return q;
 }
 
@@ -72,16 +77,28 @@ export async function loadShare(id: string): Promise<{ tool: string; payload: un
 
 const LIMIT_PER_HOUR = 10;
 
-/** Records one AI call for this IP; returns false when the hourly limit is used up. */
-export async function takeAiQuota(ip: string): Promise<boolean> {
-  const q = await withDb();
-  if (!q) return true;
-  const rows = await q`SELECT count(*)::int AS n FROM ai_calls WHERE ip = ${ip} AND at > now() - interval '1 hour'`;
-  if ((rows[0]?.n as number) >= LIMIT_PER_HOUR) return false;
-  await q`INSERT INTO ai_calls (ip) VALUES (${ip})`;
-  // keep the table small
-  if (Math.random() < 0.05) await q`DELETE FROM ai_calls WHERE at < now() - interval '1 day'`;
-  return true;
+/**
+ * Records one AI call for this IP; returns false when the hourly limit is used up.
+ * Count and insert are one statement, so parallel requests cannot all slip under the limit.
+ * If the database is down, AI still works (fail open) rather than breaking the tools.
+ */
+export async function takeAiQuota(ip: string, limit = LIMIT_PER_HOUR): Promise<boolean> {
+  try {
+    const q = await withDb();
+    if (!q) return true;
+    const rows = await q`
+      INSERT INTO ai_calls (ip)
+      SELECT ${ip}
+      WHERE pg_try_advisory_xact_lock(hashtext(${ip}))
+        AND (SELECT count(*) FROM ai_calls WHERE ip = ${ip} AND at > now() - interval '1 hour') < ${limit}
+      RETURNING 1`;
+    // keep the table small
+    if (Math.random() < 0.05) await q`DELETE FROM ai_calls WHERE at < now() - interval '1 day'`;
+    return rows.length > 0;
+  } catch (e) {
+    console.warn("ai quota check failed, allowing the call", e);
+    return true;
+  }
 }
 
 // ---------- funnel events ----------

@@ -1,14 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getNiche } from "@/lib/niches";
 import { isProfileFilled } from "@/lib/profile";
 import { MAX_REVIEWS, MAX_REVIEWS_CHARS, SAMPLE_REVIEWS, splitReviews, type ReviewsResult, type ReviewsSharePayload } from "@/lib/reviews";
 import { loadLast, saveLast, track, useProfile } from "@/lib/client/store";
-import { shareResult } from "@/lib/client/share";
 import { haptic } from "@/lib/client/telegram";
 import { ReviewsResultView } from "@/components/reviews/ReviewsView";
-import { StudioCta, ThinkingCard } from "@/components/ui";
+import { ShareButton, StudioCta, ThinkingCard } from "@/components/ui";
 
 interface Saved {
   text: string;
@@ -28,14 +27,23 @@ export default function ReviewsPage() {
   const filled = isProfileFilled(profile);
   const niche = getNiche(profile.niche);
 
-  const [saved] = useState(() => loadLast<Saved>("reviews"));
-  const [text, setText] = useState(saved?.text ?? "");
-  const [result, setResult] = useState<ReviewsResult | null>(saved?.result ?? null);
+  const [text, setText] = useState("");
+  const [result, setResult] = useState<ReviewsResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
+
+  // the last result comes back after hydration, so server and client render the same first frame
+  useEffect(() => {
+    const saved = loadLast<Saved>("reviews");
+    if (saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restoring from localStorage once
+      setText(saved.text);
+      setResult(saved.result);
+    }
+  }, []);
 
   const reviews = splitReviews(text);
   const tooLong = text.length > MAX_REVIEWS_CHARS;
@@ -43,10 +51,14 @@ export default function ReviewsPage() {
   const run = async () => {
     setError(null);
     setNotice(null);
-    setShareMsg(null);
+    setUnavailable(null);
     let list = reviews;
     if (list.length === 0) {
       setError("Вставьте хотя бы один отзыв");
+      return;
+    }
+    if (text.trim().length < 10) {
+      setError("Слишком короткий текст — вставьте отзыв целиком");
       return;
     }
     let body = text;
@@ -83,23 +95,16 @@ export default function ReviewsPage() {
         haptic("success");
       } else {
         track("ai_failed", "reviews");
-        setError(data.note === "limit" ? "Лимит запросов на этот час исчерпан, попробуйте позже." : "ИИ сейчас недоступен, попробуйте через минуту.");
+        setUnavailable(data.note === "limit" ? "Лимит запросов на этот час исчерпан, попробуйте позже." : "ИИ сейчас недоступен, попробуйте через минуту.");
       }
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
         track("ai_failed", "reviews");
-        setError("ИИ сейчас недоступен, попробуйте через минуту.");
+        setUnavailable("ИИ сейчас недоступен, попробуйте через минуту.");
       }
     } finally {
       if (abort.current === ctrl) setLoading(false);
     }
-  };
-
-  const onShare = async () => {
-    if (!result) return;
-    const payload: ReviewsSharePayload = { name: profile.name, niche: filled ? niche.title : "", result };
-    const url = await shareResult("reviews", payload, "Разобрал отзывы клиентов и получил готовые ответы:");
-    setShareMsg(url ? "Ссылка готова — её можно отправить коллеге" : "Не удалось создать ссылку, попробуйте ещё раз");
   };
 
   return (
@@ -124,7 +129,7 @@ export default function ReviewsPage() {
           <span className={tooLong || reviews.length > MAX_REVIEWS ? "text-bad" : ""}>
             {reviews.length} {plural(reviews.length)} · {text.length}/{MAX_REVIEWS_CHARS}
           </span>
-          <button type="button" className="text-accent hover:underline" onClick={() => setText(SAMPLE_REVIEWS)}>
+          <button type="button" className="inline-flex min-h-10 items-center text-accent hover:underline" onClick={() => setText(SAMPLE_REVIEWS)}>
             Вставить пример
           </button>
         </div>
@@ -136,6 +141,7 @@ export default function ReviewsPage() {
         </button>
         {error && <p className="text-sm text-bad">{error}</p>}
         {notice && <p className="text-sm text-cream-dim">{notice}</p>}
+        {unavailable && <p className="card p-4 text-sm text-cream-dim">{unavailable}</p>}
       </div>
 
       {loading && <ThinkingCard lines={["Читаю отзывы…", "Ищу повторяющиеся темы и пишу ответы"]} />}
@@ -143,10 +149,11 @@ export default function ReviewsPage() {
       {result && !loading && (
         <>
           <div className="flex flex-wrap items-center gap-3">
-            <button className="btn btn-ghost" onClick={() => void onShare()}>
-              Поделиться результатом ↗
-            </button>
-            {shareMsg && <span className="text-sm text-good">{shareMsg}</span>}
+            <ShareButton
+              tool="reviews"
+              getPayload={(): ReviewsSharePayload => ({ name: profile.name, niche: filled ? niche.title : "", result: result! })}
+              text="Разбор отзывов клиентов с готовыми ответами:"
+            />
           </div>
           <ReviewsResultView result={result} />
         </>

@@ -13,7 +13,8 @@ export function aiConfigured(): boolean {
 }
 
 function getClient(): Anthropic {
-  client ??= new Anthropic({ timeout: 90_000, maxRetries: 1 });
+  // one long try fits inside the routes' 120 s limit; overloads are handled by server-side fallbacks
+  client ??= new Anthropic({ timeout: 100_000, maxRetries: 0 });
   return client;
 }
 

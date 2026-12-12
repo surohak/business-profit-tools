@@ -1,6 +1,6 @@
 "use client";
 
-import { formatRub, type XrayResult } from "@/lib/xray";
+import { formatLeverValue, formatRub, type XrayResult } from "@/lib/xray";
 import type { Plan } from "@/lib/xray-plan";
 import { CopyButton, ServiceChips, SourceBadge, ThinkingCard } from "@/components/ui";
 
@@ -12,9 +12,7 @@ const LEVER_LABEL: Record<string, string> = {
   referrals: "Рекомендации",
 };
 
-function fmt(v: number, unit: string) {
-  return unit === "₽" ? formatRub(v) : `${v}${unit === "%" ? "%" : " " + unit}`;
-}
+const fmt = formatLeverValue;
 
 export function XrayHeadline({ xray }: { xray: XrayResult }) {
   return (
@@ -54,9 +52,14 @@ export function LeverBars({ xray }: { xray: XrayResult }) {
                 сейчас {fmt(l.current, l.unit)} → ориентир {fmt(l.target, l.unit)}
               </div>
             </div>
-            <div className={`shrink-0 text-right font-semibold ${l.gain > 0 ? "text-accent" : "text-good"}`}>
-              {l.gain > 0 ? `+${formatRub(l.gain)}` : "в норме ✓"}
-            </div>
+            {l.gain > 0 ? (
+              <div className="shrink-0 text-right font-semibold text-accent">+{formatRub(l.gain)}</div>
+            ) : l.current >= l.target ? (
+              <div className="shrink-0 text-right font-semibold text-good">в норме ✓</div>
+            ) : (
+              <div className="shrink-0 text-right text-sm text-muted">даст рост вместе
+                <br />с другими рычагами</div>
+            )}
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-md bg-ink-3">
             <div

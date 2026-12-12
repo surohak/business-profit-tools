@@ -11,7 +11,7 @@ export function shareHeadline(share: Shared | null): { eyebrow: string; big: str
   if (!share) {
     return { eyebrow: "Инструменты роста прибыли", big: "3 минуты", line: "Узнайте, где ваш бизнес теряет прибыль" };
   }
-  const p = share.payload as Record<string, unknown>;
+  const p = (share.payload ?? {}) as Record<string, unknown>;
   const name = typeof p.name === "string" && p.name ? p.name : "Сервисный бизнес";
   if (share.tool === "xray") {
     const x = p.xray as XrayResult | undefined;

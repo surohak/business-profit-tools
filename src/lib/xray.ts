@@ -46,11 +46,15 @@ interface State {
   margin: number; // 0..1
 }
 
+/** Above this share the referral formula explodes (÷ (1 − s)); treat higher values as this. */
+const REFERRAL_CAP = 0.8;
+
 function monthlyProfit(s: State, baseReferral: number): number {
   const baseNew = s.leads * s.conversion;
   // keep the non-referral flow fixed, scale total new clients by referral share
-  const nonReferral = baseNew * (1 - baseReferral);
-  const newClients = s.referralShare >= 0.95 ? baseNew : nonReferral / (1 - s.referralShare);
+  const from = Math.min(baseReferral, REFERRAL_CAP);
+  const to = Math.max(from, Math.min(s.referralShare, REFERRAL_CAP));
+  const newClients = (baseNew * (1 - from)) / (1 - to);
   const perClient = s.check * (1 + s.returnRate * (s.frequency - 1));
   return newClients * perClient * s.margin;
 }
@@ -151,4 +155,21 @@ export function computeXray(p: Profile, targets?: Partial<Benchmarks>): XrayResu
 
 export function formatRub(n: number): string {
   return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(n) + " ₽";
+}
+
+/** "раз в год" with the right Russian form: 1 раз, 2 раза, 5 раз. */
+export function timesPerYear(v: number): string {
+  const n = Math.abs(v);
+  const word = !Number.isInteger(n) ? "раза" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "раза" : "раз";
+  return `${num(v)} ${word} в год`;
+}
+
+const num = (v: number) => v.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+
+/** A lever value as people write it: 35%, 2 400 ₽, 6 раз в год. */
+export function formatLeverValue(v: number, unit: string): string {
+  if (unit === "₽") return formatRub(v);
+  if (unit === "%") return `${num(v)}%`;
+  if (unit === "раз в год") return timesPerYear(v);
+  return `${num(v)} ${unit}`;
 }

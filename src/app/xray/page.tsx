@@ -5,13 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getNiche, type Benchmarks } from "@/lib/niches";
 import { isProfileFilled, type Profile } from "@/lib/profile";
 import { computeXray, formatRub } from "@/lib/xray";
-import type { Plan, XraySharePayload } from "@/lib/xray-plan";
+import { fallbackPlan, type Plan, type XraySharePayload } from "@/lib/xray-plan";
 import { loadLast, saveLast, track, useProfile } from "@/lib/client/store";
-import { shareResult } from "@/lib/client/share";
 import { haptic } from "@/lib/client/telegram";
 import { ProfileForm } from "@/components/ProfileForm";
 import { LeverBars, PlanView, XrayHeadline } from "@/components/xray/XrayView";
-import { SectionTitle, StudioCta } from "@/components/ui";
+import { SectionTitle, ShareButton, StudioCta } from "@/components/ui";
 
 interface PlanState {
   key: string;
@@ -51,7 +50,6 @@ function XrayResultScreen({ profile }: { profile: Profile }) {
     return last?.key === key ? last : null;
   });
   const [loading, setLoading] = useState(false);
-  const [shareMsg, setShareMsg] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   const fetchPlan = useCallback(async () => {
@@ -67,18 +65,22 @@ function XrayResultScreen({ profile }: { profile: Profile }) {
         body: JSON.stringify({ profile, targets }),
         signal: ctrl.signal,
       });
-      const data = (await res.json()) as { plan: Plan; source: "ai" | "rules"; note?: string };
+      const data = (await res.json().catch(() => null)) as { plan?: Plan; source?: "ai" | "rules"; note?: string } | null;
+      if (!res.ok || !data?.plan || !data.source) throw new Error(`plan request failed: ${res.status}`);
       const next = { key, plan: data.plan, source: data.source, note: data.note };
       setPlanState(next);
       saveLast("xray", next);
       track(data.source === "ai" ? "result_shown" : "ai_failed", "xray");
       haptic("success");
     } catch (e) {
-      if ((e as Error).name !== "AbortError") track("ai_failed", "xray");
+      if ((e as Error).name === "AbortError") return;
+      track("ai_failed", "xray");
+      // never leave the owner with an endless loader: show the rule plan and offer a retry
+      setPlanState({ key, plan: fallbackPlan(xray.levers), source: "rules", note: "error" });
     } finally {
       if (abort.current === ctrl) setLoading(false);
     }
-  }, [key, profile, targets]);
+  }, [key, profile, targets, xray.levers]);
 
   // on opening the page with numbers that have no plan yet, ask for one automatically;
   // later edits of the targets only mark the plan stale (no AI call per keystroke)
@@ -93,23 +95,14 @@ function XrayResultScreen({ profile }: { profile: Profile }) {
 
   const stale = planState !== null && planState.key !== key;
 
-  const onShare = async () => {
-    if (!planState) return;
-    const payload: XraySharePayload = {
-      name: profile.name,
-      city: profile.city,
-      niche: profile.niche,
-      xray,
-      plan: planState.plan,
-      source: planState.source,
-    };
-    const url = await shareResult(
-      "xray",
-      payload,
-      `Нашёл у себя +${formatRub(xray.focusGain)} скрытой прибыли в месяц. Проверь свой бизнес за 3 минуты:`,
-    );
-    setShareMsg(url ? "Ссылка готова — её можно отправить коллеге" : "Не удалось создать ссылку, попробуйте ещё раз");
-  };
+  const sharePayload = (): XraySharePayload => ({
+    name: profile.name,
+    city: profile.city,
+    niche: profile.niche,
+    xray,
+    plan: planState!.plan,
+    source: planState!.source,
+  });
 
   return (
     <div className="mx-auto max-w-4xl space-y-10">
@@ -119,16 +112,18 @@ function XrayResultScreen({ profile }: { profile: Profile }) {
           <h1 className="mt-2 font-serif text-4xl font-semibold sm:text-5xl">{profile.name || niche.title}</h1>
           <p className="mt-1 text-sm text-cream-dim">
             {[profile.city, niche.title].filter(Boolean).join(" · ")} ·{" "}
-            <Link href="/profile" className="text-accent hover:underline">
+            <Link href="/profile" className="inline-flex min-h-10 items-center text-accent hover:underline">
               изменить цифры
             </Link>
           </p>
         </div>
-        <button className="btn btn-ghost" onClick={onShare} disabled={!planState || loading}>
-          Поделиться результатом ↗
-        </button>
+        <ShareButton
+          tool="xray"
+          getPayload={sharePayload}
+          disabled={!planState || loading}
+          text={`Проверка показала +${formatRub(xray.focusGain)} скрытой прибыли в месяц. Проверьте свой бизнес за 3 минуты:`}
+        />
       </div>
-      {shareMsg && <p className="-mt-6 text-sm text-good">{shareMsg}</p>}
 
       <XrayHeadline xray={xray} />
 
@@ -142,6 +137,11 @@ function XrayResultScreen({ profile }: { profile: Profile }) {
 
       <section>
         <SectionTitle sub="Три действия по самым денежным рычагам — с готовыми текстами">План на эту неделю</SectionTitle>
+        {!stale && !loading && planState?.note === "error" && (
+          <button className="btn btn-primary mb-4" onClick={() => void fetchPlan()}>
+            Попробовать ещё раз с ИИ
+          </button>
+        )}
         {stale && !loading && (
           <button className="btn btn-primary mb-4" onClick={() => void fetchPlan()}>
             Обновить план под новые ориентиры
@@ -186,8 +186,9 @@ function TargetsEditor({ targets, onChange, defaults }: { targets: Benchmarks; o
                 inputMode="decimal"
                 value={targets[r.k]}
                 onChange={(e) => {
-                  const v = Number(e.target.value.replace(",", "."));
-                  if (Number.isFinite(v)) onChange({ ...targets, [r.k]: v });
+                  const v = Number.parseFloat(e.target.value.replace(",", "."));
+                  const [min, max] = TARGET_BOUNDS[r.k];
+                  onChange({ ...targets, [r.k]: Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : min });
                 }}
               />
               {r.suffix && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted">{r.suffix}</span>}
@@ -201,3 +202,12 @@ function TargetsEditor({ targets, onChange, defaults }: { targets: Benchmarks; o
     </details>
   );
 }
+
+/** Same bounds as the API accepts; the referral target stops at 80% (see the model's cap). */
+const TARGET_BOUNDS: Record<keyof Benchmarks, [number, number]> = {
+  conversion: [0, 100],
+  checkUplift: [0, 200],
+  returnRate: [0, 100],
+  frequency: [1, 365],
+  referralShare: [0, 80],
+};

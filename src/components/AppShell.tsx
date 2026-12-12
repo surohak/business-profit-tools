@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-ink/85 px-4 py-3 backdrop-blur lg:hidden">
           <Logo compact />
-          <Link href="/profile" className="rounded-md border border-line px-3 py-1.5 text-xs text-cream-dim">
+          <Link href="/profile" className="inline-flex min-h-10 items-center rounded-md border border-line px-3 text-xs text-cream-dim">
             {filled ? "Мой бизнес" : "Заполнить профиль"}
           </Link>
         </header>
@@ -106,11 +106,10 @@ function ShellEffects() {
   const router = useRouter();
   const { inTelegram } = useTelegramSetup();
 
+  // one "open" per page view, client-side navigation included, so the funnel starts where people do
   useEffect(() => {
     track("open", pathname.split("/")[1] || "home");
-    // one "open" per page load is enough
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
 
   const goHome = useCallback(() => router.push("/"), [router]);
   useTelegramBack(goHome, inTelegram && pathname !== "/");
